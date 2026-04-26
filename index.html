@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>YOO KANG Game Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Pretendard:wght@400;700;900&display=swap');
+        
+        body { 
+            margin: 0; padding: 0; overflow-x: hidden; 
+            background-color: #050505; color: white;
+            font-family: 'Pretendard', sans-serif;
+            touch-action: none;
+        }
+
+        /* 허브 화면 스타일 */
+        #hub-screen {
+            background: radial-gradient(circle at 50% 50%, #0f172a 0%, #050505 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 4rem 1rem;
+        }
+
+        .studio-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 10vw, 4rem);
+            font-weight: 900;
+            background: linear-gradient(to right, #60a5fa, #f87171);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            font-style: italic;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+            width: 100%;
+            max-width: 1100px;
+            margin-top: 4rem;
+        }
+
+        .game-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 28px;
+            padding: 2rem;
+            transition: transform 0.2s cubic-bezier(0.2, 0, 0.2, 1), background 0.2s;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+        }
+
+        .game-card:hover {
+            transform: translateY(-8px);
+            border-color: #60a5fa;
+            background: rgba(96, 165, 250, 0.1);
+        }
+
+        #game-view {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: #000;
+            z-index: 100;
+        }
+
+        #exit-btn {
+            position: absolute; top: 20px; right: 20px; z-index: 200;
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+            color: white; padding: 10px 20px; border-radius: 50px;
+            font-weight: 900; font-size: 0.7rem; cursor: pointer; backdrop-filter: blur(10px);
+        }
+
+        #touch-controls {
+            position: absolute; bottom: 40px; width: 100%; height: 180px;
+            pointer-events: none; z-index: 150; display: none;
+            justify-content: space-between; padding: 0 40px;
+        }
+        .pad-base {
+            width: 140px; height: 140px; background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,255,255,0.1); border-radius: 50%;
+            pointer-events: auto; position: relative;
+        }
+        .stick {
+            position: absolute; top: 50%; left: 50%; width: 50px; height: 50px;
+            background: rgba(255,255,255,0.2); border-radius: 50%;
+            transform: translate(-50%, -50%); pointer-events: none;
+        }
+        .btn-fire {
+            width: 110px; height: 110px; background: rgba(239, 68, 68, 0.3);
+            border: 4px solid rgba(239, 68, 68, 0.4); border-radius: 50%;
+            pointer-events: auto; display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-family: 'Orbitron'; user-select: none;
+        }
+
+        #game-ui-layer { pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div id="hub-screen">
+        <h1 class="studio-title">YOO KANG STUDIO</h1>
+        <p class="text-blue-400 font-bold tracking-[0.3em] uppercase text-xs mt-2">Next-Gen Instant Play</p>
+        
+        <div id="game-list" class="game-grid">
+            </div>
+    </div>
+
+    <div id="game-view">
+        <button id="exit-btn" onclick="location.href=window.location.pathname">ESC : EXIT</button>
+        
+        <div id="touch-controls" class="touch-container">
+            <div id="move-pad" class="pad-base"><div id="stick" class="stick"></div></div>
+            <div id="fire-btn" class="btn-fire text-white">FIRE</div>
+        </div>
+
+        <div id="game-ui-layer" class="fixed top-0 left-0 w-full h-full z-[110] p-6 text-white">
+            <div class="flex justify-between items-start">
+                <div class="bg-black/60 p-4 rounded-2xl border-l-4 border-blue-500 min-w-[160px] backdrop-blur-md">
+                    <p id="ui-label-1" class="text-[8px] font-bold uppercase tracking-widest text-blue-400">System Ready</p>
+                    <h2 id="ui-main-val" class="text-2xl font-black italic">Shield: -</h2>
+                    <p id="ui-sub-val" class="text-sm font-mono opacity-70">000000</p>
+                </div>
+                <div id="timer-box" class="text-center bg-black/40 px-6 py-2 rounded-full border border-white/10 backdrop-blur-sm">
+                    <p id="game-timer" class="text-xl font-mono font-bold tracking-tighter">00:00</p>
+                </div>
+                <div id="peer-ui" class="bg-black/60 p-4 rounded-2xl border-r-4 border-red-500 min-w-[160px] text-right backdrop-blur-md hidden">
+                    <p class="text-[8px] font-bold uppercase tracking-widest text-red-500">Teammate Online</p>
+                    <h2 id="peer-main-val" class="text-2xl font-black italic">Shield: -</h2>
+                </div>
+            </div>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, doc, setDoc, onSnapshot, updateDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        // 1. 초기화 및 사전 인증
+        // 실제 배포 시에는 유강님의 Firebase 설정값으로 채워져야 합니다.
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'yoo-kang-studio';
+
+        const authPromise = signInAnonymously(auth);
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const keys = {};
+        const touch = { active: false, start: {x:0, y:0}, move: {x:0, y:0}, firing: false };
+        let isRunning = false;
+
+        const GAMES = [];
+        function registerGame(config) {
+            GAMES.push(config);
+            renderCards();
+        }
+
+        function renderCards() {
+            const list = document.getElementById('game-list');
+            list.innerHTML = '';
+            GAMES.forEach(game => {
+                const card = document.createElement('div');
+                card.className = 'game-card';
+                card.onclick = () => launch(game.id);
+                card.innerHTML = `
+                    <div class="flex items-center gap-5 mb-5">
+                        <div class="w-16 h-16 ${game.color || 'bg-blue-600'} rounded-2xl flex items-center justify-center shadow-xl text-3xl">
+                            ${game.icon || '🎮'}
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-black italic uppercase tracking-tighter">${game.title}</h3>
+                            <p class="text-blue-400 text-[10px] font-bold tracking-[0.2em] uppercase">${game.tag}</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-400 text-sm leading-relaxed mb-4">${game.desc}</p>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        async function launch(id) {
+            const game = GAMES.find(g => g.id === id);
+            if (!game) return;
+            
+            document.getElementById('hub-screen').style.display = 'none';
+            document.getElementById('game-view').style.display = 'block';
+            resize();
+            
+            await authPromise;
+            
+            isRunning = true;
+            if ('ontouchstart' in window) document.getElementById('touch-controls').style.display = 'flex';
+            
+            game.main({ ctx, canvas, db, appId, keys, touch, isRunning: () => isRunning });
+        }
+
+        function checkDirectLink() {
+            const params = new URLSearchParams(window.location.search);
+            const gameId = params.get('game');
+            if (gameId) launch(gameId);
+        }
+
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize);
+        window.addEventListener('keydown', e => keys[e.code] = true);
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        const pad = document.getElementById('move-pad');
+        const stick = document.getElementById('stick');
+        pad.addEventListener('touchstart', e => { touch.active = true; const t = e.touches[0]; touch.start = {x:t.clientX, y:t.clientY}; touch.move = {x:t.clientX, y:t.clientY}; e.preventDefault(); }, {passive:false});
+        pad.addEventListener('touchmove', e => { const t = e.touches[0]; touch.move = {x:t.clientX, y:t.clientY}; const dx = touch.move.x - touch.start.x, dy = touch.move.y - touch.start.y; const d = Math.min(Math.hypot(dx, dy), 40), ang = Math.atan2(dy, dx); stick.style.transform = `translate(calc(-50% + ${Math.cos(ang)*d}px), calc(-50% + ${Math.sin(ang)*d}px))`; e.preventDefault(); }, {passive:false});
+        pad.addEventListener('touchend', () => { touch.active = false; stick.style.transform = `translate(-50%, -50%)`; });
+        document.getElementById('fire-btn').addEventListener('touchstart', e => { touch.firing = true; e.preventDefault(); }, {passive:false});
+        document.getElementById('fire-btn').addEventListener('touchend', () => touch.firing = false);
+
+        /* ---------------------------------------------------------------- */
+        /* [게임 데이터 등록 - 여기에 새로운 게임을 추가할 수 있습니다] */
+        /* ---------------------------------------------------------------- */
+
+        registerGame({
+            id: 'raiden',
+            title: 'Raiden Evolution',
+            desc: 'YOO KANG STUDIO의 대표작. 실시간 협동으로 적들을 소탕하세요.',
+            tag: 'Shooter / Multi',
+            icon: '🚀',
+            color: 'bg-red-600',
+            main: function({ ctx, canvas, db, appId, keys, touch, isRunning }) {
+                let p1 = { x: canvas.width/2, y: canvas.height*0.8, hp: 3, score: 0, firing: false };
+                let p2 = { x: -100, y: -100, hp: 3, score: 0, firing: false };
+                let bullets = [], enemies = [], myRole = '', gameTime = 0, lastUpdate = 0;
+                
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', 'global-raiden');
+                onSnapshot(roomRef, (snap) => {
+                    const data = snap.data();
+                    if (!data) { myRole = 'p1'; setDoc(roomRef, { p1 }); }
+                    else {
+                        if (!myRole) { myRole = data.p2 ? 'p1' : 'p2'; if(myRole === 'p2') updateDoc(roomRef, { p2: {x:canvas.width/2, y:canvas.height*0.8, hp:3} }); }
+                        if (data.p1) p1 = {...p1, ...data.p1}; if (data.p2) { p2 = {...p2, ...data.p2}; document.getElementById('peer-ui').classList.remove('hidden'); }
+                    }
+                });
+
+                function loop(t) {
+                    if (!isRunning()) return;
+                    const dt = (t - lastUpdate) / 1000; lastUpdate = t; gameTime += dt || 0;
+                    let dx = 0, dy = 0, fire = false;
+                    if (keys['ArrowUp'] || keys['KeyW']) dy -= 8; if (keys['ArrowDown'] || keys['KeyS']) dy += 8;
+                    if (keys['ArrowLeft'] || keys['KeyA']) dx -= 8; if (keys['ArrowRight'] || keys['KeyD']) dx += 8;
+                    if (keys['Space']) fire = true;
+                    if (touch.active) { const tdx = touch.move.x - touch.start.x, tdy = touch.move.y - touch.start.y, d = Math.hypot(tdx, tdy); if(d>5){ dx+=(tdx/d)*8; dy+=(tdy/d)*8; } }
+                    if (touch.firing) fire = true;
+
+                    const me = myRole === 'p1' ? p1 : p2;
+                    if (me) {
+                        me.x = Math.max(20, Math.min(canvas.width-20, me.x+dx)); me.y = Math.max(20, Math.min(canvas.height-20, me.y+dy)); me.firing = fire;
+                        if (Math.floor(t/40)%2 === 0) { const up = {}; up[myRole] = me; updateDoc(roomRef, up); }
+                    }
+                    if (me.firing && Math.random() < 0.25) bullets.push({x: me.x, y: me.y-20, id: myRole==='p1'?1:2});
+                    bullets.forEach((b, i) => { b.y -= 15; if(b.y < -50) bullets.splice(i, 1); });
+                    if (myRole === 'p1' && Math.random() < 0.035) enemies.push({x: Math.random()*canvas.width, y: -50, hp: 2});
+                    enemies.forEach((e, i) => { 
+                        e.y += 4; 
+                        bullets.forEach((b, j) => { if(Math.hypot(e.x-b.x, e.y-b.y)<30){ e.hp--; bullets.splice(j,1); if(e.hp<=0){ enemies.splice(i,1); me.score+=10; } } });
+                        if(e.y > canvas.height+50) enemies.splice(i,1);
+                    });
+                    ctx.fillStyle = '#051410'; ctx.fillRect(0,0,canvas.width, canvas.height);
+                    bullets.forEach(b => { ctx.fillStyle = b.id===1?'#fbbf24':'#60a5fa'; ctx.fillRect(b.x-3, b.y-10, 6, 20); });
+                    enemies.forEach(e => { ctx.fillStyle='#f87171'; ctx.beginPath(); ctx.moveTo(e.x, e.y+20); ctx.lineTo(e.x+15, e.y-10); ctx.lineTo(e.x-15, e.y-10); ctx.closePath(); ctx.fill(); });
+                    const drawShip = (p, c, l) => { ctx.save(); ctx.translate(p.x, p.y); ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(0,-35); ctx.lineTo(18,10); ctx.lineTo(-18,10); ctx.closePath(); ctx.fill(); ctx.fillStyle='white'; ctx.font='bold 10px Orbitron'; ctx.textAlign='center'; ctx.fillText(l,0,25); ctx.restore(); };
+                    if(p1.hp>0) drawShip(p1, '#3b82f6', 'P1'); if(p2.x>0) drawShip(p2, '#ef4444', 'P2');
+                    document.getElementById('ui-main-val').innerText = `Shield: ${me.hp}`;
+                    document.getElementById('ui-sub-val').innerText = me.score.toString().padStart(6,'0');
+                    document.getElementById('game-timer').innerText = `${Math.floor(gameTime/60).toString().padStart(2,'0')}:${Math.floor(gameTime%60).toString().padStart(2,'0')}`;
+                    if(p2.x>0) document.getElementById('peer-main-val').innerText = `Shield: ${myRole==='p1'?p2.hp:p1.hp}`;
+                    requestAnimationFrame(loop);
+                }
+                loop(0);
+            }
+        });
+
+        checkDirectLink();
+    </script>
+</body>
+</html>
